@@ -1,17 +1,37 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import emailjs from '@emailjs/browser';
 import { toast } from 'react-hot-toast';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export default function Contact({ contact }) {
     const [form, setForm] = useState({ name: '', email: '', message: '' });
     const [loading, setLoading] = useState(false);
+    const [copied, setCopied] = useState(false);
+
+    const handleCopyEmail = async () => {
+        try {
+            await navigator.clipboard.writeText(contact.email);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2200);
+            toast.success('Email copied to clipboard', {
+                style: {
+                    background: '#0a1c11',
+                    color: '#00cc66',
+                    border: '1px solid #1B4332',
+                    fontFamily: 'monospace',
+                    fontSize: '12px'
+                }
+            });
+        } catch {
+            toast.error('Could not copy email');
+        }
+    };
 
     const handleSend = (e) => {
         e.preventDefault();
         setLoading(true);
 
-        // Trigger an ongoing loading toast notification state 
-        const transmissionToast = toast.loading('Transmitting message packet...', {
+        const transmissionToast = toast.loading('Sending message...', {
             style: {
                 background: '#111116',
                 color: '#ededed',
@@ -21,7 +41,6 @@ export default function Contact({ contact }) {
             }
         });
 
-        // 🔒 Safely read credentials from masked variables at runtime
         const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
         const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
         const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
@@ -41,7 +60,6 @@ export default function Contact({ contact }) {
                 setLoading(false);
                 setForm({ name: '', email: '', message: '' });
 
-                // Dismiss loading state and fire explicit success alert
                 toast.success('Message sent successfully!', {
                     id: transmissionToast,
                     duration: 4000,
@@ -62,8 +80,7 @@ export default function Contact({ contact }) {
                 setLoading(false);
                 console.error("EmailJS Transmission Error:", error);
 
-                // Dismiss loading state and fire explicit connection error alert
-                toast.error('Transmission failure. Check terminal network.', {
+                toast.error('Failed to send. Please email directly.', {
                     id: transmissionToast,
                     duration: 5000,
                     style: {
@@ -82,75 +99,152 @@ export default function Contact({ contact }) {
     };
 
     return (
-        <section id="connect" className="bg-[#111116] border border-[#1e1e28] rounded-2xl p-8 md:p-12 relative overflow-hidden">
+        <section id="connect" className="bg-[#0f0f14] border border-[#1e1e2d] rounded-2xl p-6 sm:p-10 md:p-12 relative overflow-hidden">
             <div className="absolute -right-16 -bottom-16 w-64 h-64 bg-[#00cc66]/5 rounded-full blur-3xl pointer-events-none" />
 
-            <div className="grid md:grid-cols-12 gap-12 items-start relative z-10">
-
-                {/* LEFT COMPONENT: CONTACT CHANNELS */}
+            <div className="grid md:grid-cols-12 gap-10 lg:gap-12 items-start relative z-10">
+                {/* Left Column: Direct Channels */}
                 <div className="md:col-span-5 space-y-6">
                     <div className="space-y-2">
-                        <h2 className="text-2xl font-black tracking-tight text-[#00cc66] uppercase font-mono">Contact Me</h2>
-                        <p className="text-xs text-[#88899a] leading-relaxed">
-                            I am open to remote engineering roles, standalone contract builds, and full-stack integrations. Tap any pipeline to connect directly.
+                        <p className="font-mono text-[11px] uppercase tracking-widest text-[#00cc66]">// Let&apos;s Build</p>
+                        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                            Start a Project
+                        </h2>
+                        <p className="text-sm text-[#9a9bb0] leading-relaxed">
+                            Open to full-time engineering roles, mobile &amp; web product builds, and offline-first system architecture.
                         </p>
                     </div>
 
-                    <div className="space-y-3 pt-2 font-mono text-xs">
-                        <a href={`tel:${contact.phone}`} className="flex items-center gap-3 p-3 bg-[#0a0a0c] border border-[#1e1e28] hover:border-[#00cc66] transition-colors rounded-lg text-[#88899a] hover:text-white group">
-                            <svg className="w-4 h-4 text-[#00cc66]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.94.725l.548 2.2a1 1 0 01-.321.988l-1.305.98a10.582 10.582 0 004.872 4.872l.98-1.305a1 1 0 01.988-.321l2.2.548a1 1 0 01.725.94V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
+                    <div className="space-y-2.5 font-mono text-xs">
+                        <div className="flex items-center gap-2">
+                            <a
+                                href={`mailto:${contact.email}`}
+                                className="flex-1 flex items-center gap-3 p-3 bg-[#09090d] border border-[#1e1e2d] hover:border-[#00cc66]/50 transition-colors rounded-xl text-[#b4b5c6] hover:text-white min-w-0"
+                            >
+                                <svg className="w-4 h-4 text-[#00cc66] shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                                <span className="truncate">{contact.email}</span>
+                            </a>
+                            <button
+                                type="button"
+                                onClick={handleCopyEmail}
+                                aria-label="Copy email address"
+                                className={`min-w-[84px] px-3.5 py-3 border rounded-xl font-semibold transition-all duration-200 active:scale-[0.97] shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00cc66] ${
+                                    copied
+                                        ? 'bg-[#00cc66] text-black border-[#00cc66]'
+                                        : 'bg-[#161622] hover:bg-[#1e1e2e] text-[#d2d3e0] hover:text-white border-[#222234] hover:border-[#00cc66]/50'
+                                }`}
+                            >
+                                <AnimatePresence mode="wait" initial={false}>
+                                    {copied ? (
+                                        <motion.span
+                                            key="copied"
+                                            initial={{ opacity: 0, y: 4 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0, y: -4 }}
+                                            transition={{ duration: 0.16 }}
+                                            className="inline-flex items-center justify-center gap-1"
+                                        >
+                                            ✓ Copied
+                                        </motion.span>
+                                    ) : (
+                                        <motion.span
+                                            key="copy"
+                                            initial={{ opacity: 0, y: 4 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0, y: -4 }}
+                                            transition={{ duration: 0.16 }}
+                                            className="inline-flex items-center justify-center gap-1.5"
+                                        >
+                                            Copy
+                                        </motion.span>
+                                    )}
+                                </AnimatePresence>
+                            </button>
+                        </div>
+
+                        <a
+                            href={`tel:${contact.phone}`}
+                            className="flex items-center gap-3 p-3 bg-[#09090d] border border-[#1e1e2d] hover:border-[#00cc66]/50 transition-colors rounded-xl text-[#b4b5c6] hover:text-white"
+                        >
+                            <svg className="w-4 h-4 text-[#00cc66] shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.94.725l.548 2.2a1 1 0 01-.321.988l-1.305.98a10.582 10.582 0 004.872 4.872l.98-1.305a1 1 0 01.988-.321l2.2.548a1 1 0 01.725.94V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
                             <span>{contact.phone}</span>
                         </a>
 
-                        <a href={`mailto:${contact.email}`} className="flex items-center gap-3 p-3 bg-[#0a0a0c] border border-[#1e1e28] hover:border-[#00cc66] transition-colors rounded-lg text-[#88899a] hover:text-white group">
-                            <svg className="w-4 h-4 text-[#00cc66]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 002-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-                            <span className="truncate">{contact.email}</span>
-                        </a>
-
-                        <a href={contact.github} target="_blank" rel="noreferrer" className="flex items-center gap-3 p-3 bg-[#0a0a0c] border border-[#1e1e28] hover:border-[#00cc66] transition-colors rounded-lg text-[#88899a] hover:text-white group">
-                            <svg className="w-4 h-4 text-[#00cc66]" fill="currentColor" viewBox="0 0 24 24"><path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.166 6.839 9.489.5.092.682-.217.682-.483 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.464-1.11-1.464-.908-.62.069-.061.069-.061 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.831.092-.646.35-1.086.636-1.336-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.579.688.481C19.138 20.161 22 16.416 22 12c0-5.523-4.477-10-10-10z" /></svg>
-                            <span>GitHub / Abdu732a</span>
-                        </a>
-
-                        <a href={contact.linkedin} target="_blank" rel="noreferrer" className="flex items-center gap-3 p-3 bg-[#0a0a0c] border border-[#1e1e28] hover:border-[#00cc66] transition-colors rounded-lg text-[#88899a] hover:text-white group">
-                            <svg className="w-4 h-4 text-[#00cc66]" fill="currentColor" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" /></svg>
-                            <span>LinkedIn / abdulaziz-kedir</span>
-                        </a>
+                        <div className="grid grid-cols-3 gap-2 pt-1">
+                            <a
+                                href={contact.github}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-center py-2.5 px-2 bg-[#09090d] border border-[#1e1e2d] hover:border-[#00cc66]/50 rounded-xl text-[#b4b5c6] hover:text-white transition-colors"
+                            >
+                                GitHub ↗
+                            </a>
+                            <a
+                                href={contact.linkedin}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-center py-2.5 px-2 bg-[#09090d] border border-[#1e1e2d] hover:border-[#00cc66]/50 rounded-xl text-[#b4b5c6] hover:text-white transition-colors"
+                            >
+                                LinkedIn ↗
+                            </a>
+                            {contact.telegram && (
+                                <a
+                                    href={contact.telegram}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-center py-2.5 px-2 bg-[#09090d] border border-[#1e1e2d] hover:border-[#00cc66]/50 rounded-xl text-[#b4b5c6] hover:text-white transition-colors"
+                                >
+                                    Telegram ↗
+                                </a>
+                            )}
+                        </div>
                     </div>
                 </div>
 
-                {/* RIGHT COMPONENT: MESSAGE FORM */}
+                {/* Right Column: Clean Inquiry Form */}
                 <div className="md:col-span-7">
                     <form onSubmit={handleSend} className="space-y-4">
                         <div className="grid sm:grid-cols-2 gap-4">
                             <input
-                                type="text" required placeholder="Your Name" value={form.name}
+                                type="text"
+                                required
+                                aria-label="Your Name"
+                                placeholder="Your Name"
+                                value={form.name}
                                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                                className="bg-[#0a0a0c] border border-[#1e1e28] rounded-md p-3 text-sm text-white font-mono focus:border-[#00cc66] focus:outline-none transition-colors w-full"
+                                className="bg-[#09090d] border border-[#1e1e2d] rounded-xl p-3.5 text-sm text-white placeholder-[#5c5c70] focus:border-[#00cc66] focus:outline-none transition-colors w-full"
                             />
                             <input
-                                type="email" required placeholder="Your Email Address" value={form.email}
+                                type="email"
+                                required
+                                aria-label="Your Email Address"
+                                placeholder="Your Email Address"
+                                value={form.email}
                                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                                className="bg-[#0a0a0c] border border-[#1e1e28] rounded-md p-3 text-sm text-white font-mono focus:border-[#00cc66] focus:outline-none transition-colors w-full"
+                                className="bg-[#09090d] border border-[#1e1e2d] rounded-xl p-3.5 text-sm text-white placeholder-[#5c5c70] focus:border-[#00cc66] focus:outline-none transition-colors w-full"
                             />
                         </div>
                         <textarea
-                            rows="5" required placeholder="Describe your architecture requirements..." value={form.message}
+                            rows="5"
+                            required
+                            aria-label="Project details"
+                            placeholder="Tell me about your project, timeline, or role..."
+                            value={form.message}
                             onChange={(e) => setForm({ ...form, message: e.target.value })}
-                            className="bg-[#0a0a0c] border border-[#1e1e28] rounded-md p-3 text-sm text-white font-mono focus:border-[#00cc66] focus:outline-none transition-colors resize-none w-full"
-                        ></textarea>
+                            className="bg-[#09090d] border border-[#1e1e2d] rounded-xl p-3.5 text-sm text-white placeholder-[#5c5c70] focus:border-[#00cc66] focus:outline-none transition-colors resize-none w-full"
+                        />
 
                         <div className="flex pt-1 justify-start">
                             <button
-                                type="submit" disabled={loading}
-                                className="bg-[#00cc66] text-black font-mono text-xs font-bold uppercase tracking-widest px-8 py-3.5 rounded-md hover:bg-white transition-all duration-300 w-full sm:w-auto disabled:opacity-50 cursor-pointer"
+                                type="submit"
+                                disabled={loading}
+                                className="bg-[#00cc66] hover:bg-[#00e673] text-black font-semibold text-sm px-8 py-3.5 rounded-xl transition-all duration-200 w-full sm:w-auto disabled:opacity-50 cursor-pointer shadow-lg shadow-[#00cc66]/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                             >
-                                {loading ? 'Transmitting...' : 'Send Message'}
+                                {loading ? 'Sending...' : 'Send Message ↗'}
                             </button>
                         </div>
                     </form>
                 </div>
-
             </div>
         </section>
     );
